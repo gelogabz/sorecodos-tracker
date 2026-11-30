@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "currency": "PHP",
+  "unit": "kWh",
+  "updatedAt": "2026-11-30T04:54:26.152Z",
+  "entries": [
+    {
+      "id": "2026-08",
+      "billingMonth": "2026-08",
+      "periodFrom": "2026-07-25",
+      "periodTo": "2026-08-28",
+      "previousReading": 6708,
+      "presentReading": 7330,
+      "residentialRate": 14.5666,
+      "billAmount": 9066.06,
+      "genSysRate": 6.9266,
+      "sysLossRate": 0.9734,
+      "dueDate": "2026-09-07",
+      "notes": ""
+    },
+    {
+      "id": "2026-09",
+      "billingMonth": "2026-09",
+      "periodFrom": "2026-08-28",
+      "periodTo": "2026-09-25",
+      "previousReading": 7330,
+      "presentReading": 7732,
+      "residentialRate": 13.6052,
+      "billAmount": 5504.88,
+      "genSysRate": 7.0164,
+      "sysLossRate": 0.8894,
+      "dueDate": "2026-10-05",
+      "notes": ""
+    },
+    {
+      "id": "2026-10",
+      "billingMonth": "2026-10",
+      "periodFrom": "2026-09-25",
+      "periodTo": "2026-10-27",
+      "previousReading": 7732,
+      "presentReading": 8216,
+      "residentialRate": 13.4155,
+      "billAmount": 6528.68,
+      "genSysRate": 6.8391,
+      "sysLossRate": 0.8627,
+      "dueDate": "2026-11-05",
+      "notes": ""
+    },
+    {
+      "id": "2026-11",
+      "billingMonth": "2026-11",
+      "periodFrom": "2026-10-27",
+      "periodTo": "2026-11-27",
+      "previousReading": 8216,
+      "presentReading": 8541,
+      "residentialRate": 13.9853,
+      "billAmount": 4580.82,
+      "genSysRate": 7.4191,
+      "sysLossRate": 0.9044,
+      "dueDate": "2026-12-07",
+      "notes": ""
+    }
+  ]
+}

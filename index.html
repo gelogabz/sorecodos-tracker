@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SORECO II Bill Tracker</title>
+<meta name="description" content="Monthly SORECO II power bill tracker: usage, rates, estimated generation + system loss charges, and extra paid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span>SORECO II · Sorsogon II Electric Cooperative</span>
+    <span>Unofficial monthly bill tracker</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="12" fill="#f7c22c"/>
+          <path d="M13.2 3.6 5.6 13.4h5l-1.2 7 7.6-9.8h-5l1.2-7z" fill="#003a8c"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">SORECO II</span>
+        <span class="brand-tag">Bill Tracker</span>
+      </span>
+    </div>
+
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab is-active" data-view="dashboard" type="button">Dashboard</button>
+      <button class="tab" data-view="log" type="button">Bill log</button>
+      <button class="tab" data-view="add" type="button">Add month</button>
+      <button class="tab" data-view="data" type="button">Data</button>
+    </nav>
+
+    <div class="masthead-meta">
+      <span class="pill" id="status-pill" role="status">Loading…</span>
+      <button class="btn btn-ghost btn-compact" type="button" id="export-top">Save JSON</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="page">
+
+  <!-- ============================================================ DASHBOARD -->
+  <section class="view" id="view-dashboard" aria-labelledby="dashboard-title">
+    <h1 class="visually-hidden" id="dashboard-title">Dashboard</h1>
+
+    <div class="hero">
+      <div class="hero-main">
+        <p class="eyebrow" id="hero-month">—</p>
+        <p class="hero-amount" id="hero-bill">₱0.00</p>
+        <p class="hero-sub" id="hero-sub">—</p>
+        <div class="chip-row" id="hero-chips"></div>
+      </div>
+      <div class="hero-side">
+        <div class="mini-stat">
+          <span class="mini-label">Usage</span>
+          <span class="mini-value" id="hero-usage">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-label">Effective rate</span>
+          <span class="mini-value" id="hero-rate">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-label">Due</span>
+          <span class="mini-value" id="hero-due">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="chart-grid">
+      <article class="card chart-card">
+        <header class="card-head">
+          <h2>Usage vs 3-month average</h2>
+          <p class="card-note">kWh per day, bars are the month's own average</p>
+        </header>
+        <div class="chart" id="chart-usage"></div>
+      </article>
+
+      <article class="card chart-card">
+        <header class="card-head">
+          <h2>Bill vs estimated charge</h2>
+          <p class="card-note">Estimate = usage × (gen-sys rate + system loss rate)</p>
+        </header>
+        <div class="chart" id="chart-bill"></div>
+      </article>
+
+      <article class="card chart-card chart-wide">
+        <header class="card-head">
+          <h2>Rates</h2>
+          <p class="card-note">₱ per kWh — residential, effective, and generation + system loss</p>
+        </header>
+        <div class="chart" id="chart-rate"></div>
+      </article>
+    </div>
+
+    <article class="card">
+      <header class="card-head">
+        <h2>What the numbers say</h2>
+      </header>
+      <ul class="insight-list" id="insight-list"></ul>
+    </article>
+  </section>
+
+  <!-- =============================================================== BILL LOG -->
+  <section class="view" id="view-log" aria-labelledby="log-title" hidden>
+    <div class="section-head">
+      <div>
+        <h1 id="log-title">Bill log</h1>
+        <p class="section-sub">Every month you have recorded. Blue columns are what you enter; grey columns are calculated.</p>
+      </div>
+      <button class="btn btn-primary" type="button" data-goto="add">Add month</button>
+    </div>
+
+    <div class="legend-row">
+      <span class="legend"><i class="dot dot-input"></i> Entered from the SORECO invoice</span>
+      <span class="legend"><i class="dot dot-calc"></i> Calculated</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="log-table">
+        <thead>
+          <tr>
+            <th scope="col" class="col-sticky">Month</th>
+            <th scope="col">Period</th>
+            <th scope="col" class="num">Days</th>
+            <th scope="col" class="num">Prev reading</th>
+            <th scope="col" class="num">Present reading</th>
+            <th scope="col" class="num calc">Usage</th>
+            <th scope="col" class="num">Residential rate</th>
+            <th scope="col" class="num">Bill</th>
+            <th scope="col" class="num calc">Effective rate</th>
+            <th scope="col" class="num calc">Avg / day</th>
+            <th scope="col" class="num">Gen-sys rate</th>
+            <th scope="col" class="num">Sys loss rate</th>
+            <th scope="col" class="num calc">Est. bill</th>
+            <th scope="col" class="num calc">Est. vs bill</th>
+            <th scope="col" class="num calc">Extra</th>
+            <th scope="col">Due date</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+    <p class="empty-state" id="log-empty" hidden>No months recorded yet. Add the first one.</p>
+  </section>
+
+  <!-- ============================================================== ADD MONTH -->
+  <section class="view" id="view-add" aria-labelledby="add-title" hidden>
+    <div class="section-head">
+      <div>
+        <h1 id="add-title">Add a month</h1>
+        <p class="section-sub">Copy the figures straight from the SORECO bill. Everything else fills in as you type.</p>
+      </div>
+      <button class="btn btn-ghost" type="button" id="cancel-edit" hidden>Cancel edit</button>
+    </div>
+
+    <form class="entry-form" id="entry-form" novalidate>
+      <div class="form-layout">
+        <div class="form-fields">
+
+          <fieldset class="field-group">
+            <legend>Billing period</legend>
+            <div class="field-row">
+              <label class="field">
+                <span>Billing month</span>
+                <input type="month" id="f-billingMonth" name="billingMonth" required>
+              </label>
+              <label class="field">
+                <span>Due date</span>
+                <input type="date" id="f-dueDate" name="dueDate" required>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Period from</span>
+                <input type="date" id="f-periodFrom" name="periodFrom" required>
+              </label>
+              <label class="field">
+                <span>Period to</span>
+                <input type="date" id="f-periodTo" name="periodTo" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Meter readings</legend>
+            <div class="field-row">
+              <label class="field">
+                <span>Previous reading (kWh)</span>
+                <input type="number" id="f-previousReading" name="previousReading" step="0.01" min="0" required>
+              </label>
+              <label class="field">
+                <span>Present reading (kWh)</span>
+                <input type="number" id="f-presentReading" name="presentReading" step="0.01" min="0" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Rates and amount</legend>
+            <div class="field-row">
+              <label class="field">
+                <span>Residential rate (₱/kWh)</span>
+                <input type="number" id="f-residentialRate" name="residentialRate" step="0.0001" min="0" required>
+                <small>From sorecodos.com power-rates page</small>
+              </label>
+              <label class="field">
+                <span>Power bill amount (₱)</span>
+                <input type="number" id="f-billAmount" name="billAmount" step="0.01" min="0" required>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Gen-sys rate (₱/kWh)</span>
+                <input type="number" id="f-genSysRate" name="genSysRate" step="0.0001" min="0" required>
+              </label>
+              <label class="field">
+                <span>System loss rate (₱/kWh)</span>
+                <input type="number" id="f-sysLossRate" name="sysLossRate" step="0.0001" min="0" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Notes <span class="optional">optional</span></legend>
+            <label class="field field-full">
+              <span class="visually-hidden">Notes</span>
+              <textarea id="f-notes" name="notes" rows="2" maxlength="500" placeholder="Brownout week, added appliance, meter adjustment…"></textarea>
+            </label>
+          </fieldset>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="save-btn">Save month</button>
+            <button class="btn btn-ghost" type="reset" id="reset-btn">Clear form</button>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <aside class="preview card" aria-live="polite">
+          <header class="card-head">
+            <h2>Live preview</h2>
+            <p class="card-note">Calculated from what you typed</p>
+          </header>
+          <dl class="preview-list" id="preview-list"></dl>
+        </aside>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================================================================= DATA -->
+  <section class="view" id="view-data" aria-labelledby="data-title" hidden>
+    <div class="section-head">
+      <div>
+        <h1 id="data-title">Data</h1>
+        <p class="section-sub">The app reads <code>data/bills.json</code> on load. Changes you make here are kept in this browser — download the JSON and commit it to the repo to make them permanent.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="button" id="export-btn">Download bills.json</button>
+        <label class="btn btn-ghost file-btn">
+          Import JSON
+          <input type="file" id="import-input" accept="application/json,.json" hidden>
+        </label>
+        <button class="btn btn-ghost" type="button" id="reset-btn">Reset to file</button>
+      </div>
+    </div>
+
+    <div class="notice" id="data-notice" role="status"></div>
+
+    <article class="card">
+      <header class="card-head">
+        <h2>Current dataset</h2>
+        <p class="card-note" id="data-meta">—</p>
+      </header>
+      <pre class="json-view" id="json-view" tabindex="0"></pre>
+    </article>
+
+    <article class="card">
+      <header class="card-head">
+        <h2>Monthly routine</h2>
+      </header>
+      <ol class="steps">
+        <li>Open <strong>Add month</strong>, copy the figures from the SORECO bill, and save.</li>
+        <li>Open <strong>Data</strong> and press <strong>Download bills.json</strong>.</li>
+        <li>Replace <code>data/bills.json</code> in the repo with the downloaded file and commit. GitHub Pages redeploys on its own.</li>
+      </ol>
+    </article>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="footer-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="12" fill="#f7c22c"/>
+          <path d="M13.2 3.6 5.6 13.4h5l-1.2 7 7.6-9.8h-5l1.2-7z" fill="#003a8c"/>
+        </svg>
+      </span>
+      <div>
+        <p class="footer-title">SORECO II Bill Tracker</p>
+        <p class="footer-note">Estimated charge = usage × (gen-sys rate + system loss rate). Extra = bill − estimate.</p>
+      </div>
+    </div>
+    <p class="footer-credit">Built by <strong>Gelo Baring</strong></p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
