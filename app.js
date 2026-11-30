@@ -18,6 +18,17 @@ const state = {
 const DATA_URL = 'data/bills.json';
 const STORAGE_KEY = 'soreco-bills-v1';
 
+/* Where saves are committed when a GitHub token is connected. */
+const GITHUB = {
+  owner: 'gelogabz',
+  repo: 'sorecodos-tracker',
+  branch: 'main',
+  path: 'data/bills.json',
+};
+
+const TOKEN_SESSION_KEY = 'soreco-gh-token-session';
+const TOKEN_LOCAL_KEY = 'soreco-gh-token-local';
+
 /* ------------------------------------------------------------- formatting */
 
 const peso = (n, digits = 2) =>
@@ -161,15 +172,8 @@ function readLocal() {
 }
 
 function writeLocal(entries) {
-  const payload = {
-    version: 1,
-    currency: 'PHP',
-    unit: 'kWh',
-    updatedAt: new Date().toISOString(),
-    entries: sortedEntries(entries),
-  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(billsPayload(entries)));
     return true;
   } catch {
     return false;
@@ -227,6 +231,173 @@ function setStatus(kind, text) {
     'pill' + (kind === 'live' ? ' is-live' : kind === 'local' ? ' is-local' : kind === 'error' ? ' is-error' : '');
 }
 
+/* ------------------------------------------------------------- github sync */
+
+function getToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_SESSION_KEY) || localStorage.getItem(TOKEN_LOCAL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function setToken(token, remember) {
+  clearToken();
+  try {
+    if (remember) localStorage.setItem(TOKEN_LOCAL_KEY, token);
+    else sessionStorage.setItem(TOKEN_SESSION_KEY, token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearToken() {
+  try {
+    sessionStorage.removeItem(TOKEN_SESSION_KEY);
+    localStorage.removeItem(TOKEN_LOCAL_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** UTF-8 safe base64, for the Contents API "content" field. */
+function toBase64(str) {
+  if (typeof TextEncoder !== 'undefined') {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+function billsPayload(entries = state.entries) {
+  return {
+    version: 1,
+    currency: 'PHP',
+    unit: 'kWh',
+    updatedAt: new Date().toISOString(),
+    entries: sortedEntries(entries),
+  };
+}
+
+/**
+ * Commit data/bills.json to the repo through the GitHub Contents API.
+ * Reads the current file SHA first, then writes over it on the same branch.
+ */
+async function commitBills(entries, message) {
+  const token = getToken();
+  if (!token) throw new Error('No GitHub token saved.');
+
+  const api = `https://api.github.com/repos/${GITHUB.owner}/${GITHUB.repo}/contents/${GITHUB.path}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+
+  const readRes = await fetch(`${api}?ref=${encodeURIComponent(GITHUB.branch)}`, { headers, cache: 'no-store' });
+  if (!readRes.ok) {
+    if (readRes.status === 401) throw new Error('GitHub rejected the token (401). Check it and try again.');
+    if (readRes.status === 404) throw new Error('Repo or file not found (404). Check the token scope.');
+    throw new Error(`GitHub read failed (${readRes.status}).`);
+  }
+  const current = await readRes.json();
+
+  const content = toBase64(JSON.stringify(billsPayload(entries), null, 2) + '\n');
+
+  const writeRes = await fetch(api, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, content, sha: current.sha, branch: GITHUB.branch }),
+  });
+
+  if (!writeRes.ok) {
+    const detail = await writeRes.json().catch(() => ({}));
+    throw new Error(detail.message || `GitHub write failed (${writeRes.status}).`);
+  }
+  return writeRes.json();
+}
+
+function updateTokenUI() {
+  const has = !!getToken();
+  const status = document.getElementById('sync-status');
+  const input = document.getElementById('token-input');
+  const push = document.getElementById('push-btn');
+  const clear = document.getElementById('clear-token');
+  const stepCommit = document.getElementById('routine-step-commit');
+  const stepManual = document.getElementById('routine-step-manual');
+
+  if (status) {
+    status.textContent = has
+      ? `Connected · saves commit to ${GITHUB.owner}/${GITHUB.repo}`
+      : 'Not connected · saves stay in this browser';
+  }
+  if (input) input.placeholder = has ? 'Token saved — paste a new one to replace it' : 'github_pat_…';
+  if (push) push.hidden = !has;
+  if (clear) clear.hidden = !has;
+  if (stepCommit) stepCommit.hidden = !has;
+  if (stepManual) stepManual.hidden = has;
+}
+
+async function handleSaveToken() {
+  const input = document.getElementById('token-input');
+  const remember = document.getElementById('token-remember').checked;
+  const token = input.value.trim();
+
+  if (!token) {
+    toast('Paste a token first.', true);
+    return;
+  }
+  if (!setToken(token, remember)) {
+    toast('This browser blocked storage, so the token cannot be remembered.', true);
+    return;
+  }
+
+  input.value = '';
+  const btn = document.getElementById('save-token');
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+  try {
+    await commitBills(state.entries, 'Verify GitHub sync');
+    updateTokenUI();
+    toast(`Connected. ${GITHUB.owner}/${GITHUB.repo} is ready for saves.`);
+  } catch (err) {
+    clearToken();
+    updateTokenUI();
+    toast(`Token not accepted: ${err.message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function handlePush() {
+  if (!getToken()) return;
+  const btn = document.getElementById('push-btn');
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'Pushing…';
+  try {
+    await commitBills(state.entries, `Update bills.json (${state.entries.length} months)`);
+    toast('Pushed to GitHub. Pages redeploys in about a minute.');
+  } catch (err) {
+    toast(`Push failed: ${err.message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function handleDisconnect() {
+  clearToken();
+  updateTokenUI();
+  toast('Disconnected. Saves stay in this browser again.');
+}
+
+
 /* --------------------------------------------------------------- rendering */
 
 function render() {
@@ -245,6 +416,7 @@ function renderDashboard(rows) {
   const heroBill = document.getElementById('hero-bill');
   const heroSub = document.getElementById('hero-sub');
   const chips = document.getElementById('hero-chips');
+  const heroSplit = document.getElementById('hero-split');
 
   chips.innerHTML = '';
 
@@ -255,6 +427,7 @@ function renderDashboard(rows) {
     document.getElementById('hero-usage').textContent = '—';
     document.getElementById('hero-rate').textContent = '—';
     document.getElementById('hero-due').textContent = '—';
+    heroSplit.hidden = true;
     document.getElementById('kpi-grid').innerHTML = '';
     renderCharts(rows);
     renderInsights(rows);
@@ -263,9 +436,21 @@ function renderDashboard(rows) {
 
   heroMonth.textContent = monthLabel(latest.billingMonth);
   heroBill.textContent = peso(latest.billAmount);
-  heroSub.textContent = `${num(latest.usage)} kWh over ${latest.days} days · ${dateLabel(
-    latest.periodFrom
-  )} → ${dateLabel(latest.periodTo)}`;
+  heroSub.textContent = `${latest.days} days · ${dateLabel(latest.periodFrom)} → ${dateLabel(
+    latest.periodTo
+  )}`;
+
+  // Bill breakdown: the estimate explains part of the bill, the rest is extra.
+  const total = latest.estBill + latest.extra;
+  const estPct = total > 0 ? (latest.estBill / total) * 100 : 0;
+  document.getElementById('split-est').style.width = `${estPct}%`;
+  document.getElementById('split-extra').style.width = `${100 - estPct}%`;
+  document.getElementById('split-est-val').textContent = peso(latest.estBill);
+  document.getElementById('split-extra-val').textContent = peso(latest.extra);
+  document
+    .getElementById('split-bar')
+    .setAttribute('aria-label', `${peso(latest.estBill)} estimated, ${peso(latest.extra)} extra`);
+  heroSplit.hidden = false;
 
   if (latest.billChangePct != null) {
     chips.appendChild(chip(`Bill ${pct(latest.billChangePct)} vs last month`, latest.billChangePct <= 0));
@@ -273,20 +458,19 @@ function renderDashboard(rows) {
   if (latest.usageChangePct != null) {
     chips.appendChild(chip(`Usage ${pct(latest.usageChangePct)}`, latest.usageChangePct <= 0));
   }
-  chips.appendChild(chip(`Extra ${peso(latest.extra)}`, latest.extra <= 0, true));
 
   document.getElementById('hero-usage').textContent = `${num(latest.usage)} kWh`;
   document.getElementById('hero-rate').textContent = `${rate(latest.effectiveRate)} ₱/kWh`;
-  document.getElementById('hero-due').textContent = dateLabel(latest.dueDate);
+  document.getElementById('hero-due').textContent = `Due ${dateLabel(latest.dueDate)}`;
 
   renderKpis(rows, latest);
   renderCharts(rows);
   renderInsights(rows);
 }
 
-function chip(text, good, neutral = false) {
+function chip(text, good) {
   const el = document.createElement('span');
-  el.className = 'chip' + (neutral ? '' : good ? ' is-down' : ' is-up');
+  el.className = 'chip' + (good ? ' is-down' : ' is-up');
   el.textContent = text;
   return el;
 }
@@ -319,7 +503,7 @@ function renderKpis(rows, latest) {
       foot: `3-month rolling · this month ${num(latest.avgPerDay, 2)} kWh`,
     },
     {
-      tone: 'purple',
+      tone: 'red',
       label: 'Extra over estimate',
       value: peso(totalExtra),
       foot: `High ${peso(worstExtra.extra)} (${shortMonth(worstExtra.billingMonth)}) · low ${peso(
@@ -712,27 +896,25 @@ function renderData() {
   const meta = document.getElementById('data-meta');
   const notice = document.getElementById('data-notice');
 
-  const payload = {
-    version: 1,
-    currency: 'PHP',
-    unit: 'kWh',
-    updatedAt: new Date().toISOString(),
-    entries: state.entries,
-  };
-
-  view.innerHTML = highlightJson(JSON.stringify(payload, null, 2));
+  view.innerHTML = highlightJson(JSON.stringify(billsPayload(), null, 2));
   meta.textContent = `${state.entries.length} entries · ${
     state.fromFile ? 'loaded from data/bills.json' : 'stored in this browser'
   }`;
 
-  if (state.fromFile) {
+  const connected = !!getToken();
+  if (connected) {
+    notice.className = 'notice';
+    notice.textContent = `Connected to ${GITHUB.owner}/${GITHUB.repo}. Every save commits ${GITHUB.path} and Pages redeploys.`;
+  } else if (state.fromFile) {
     notice.className = 'notice';
     notice.textContent = 'Showing data/bills.json from the repo. Nothing to commit yet.';
   } else {
     notice.className = 'notice is-pending';
     notice.textContent =
-      'These changes live in this browser only. Download bills.json, replace the file in the repo, and commit to publish them.';
+      'These changes live in this browser only. Connect a token above to commit automatically, or download bills.json and commit it yourself.';
   }
+
+  updateTokenUI();
 }
 
 function highlightJson(json) {
@@ -954,11 +1136,24 @@ async function handleSubmit(event) {
     next.push({ ...entry, id });
     persist(next);
 
-    toast(
-      state.editId
-        ? `${monthLabel(entry.billingMonth)} updated in this browser.`
-        : `${monthLabel(entry.billingMonth)} added. Download the JSON to commit it.`
-    );
+    if (getToken()) {
+      const label = btn.textContent;
+      btn.textContent = 'Committing…';
+      try {
+        await commitBills(state.entries, `Track ${monthLabel(entry.billingMonth)} bill`);
+        toast(`${monthLabel(entry.billingMonth)} saved and committed to GitHub. Pages redeploys shortly.`);
+      } catch (err) {
+        toast(`Saved in this browser, but the GitHub commit failed: ${err.message}`, true);
+      } finally {
+        btn.textContent = label;
+      }
+    } else {
+      toast(
+        state.editId
+          ? `${monthLabel(entry.billingMonth)} updated in this browser.`
+          : `${monthLabel(entry.billingMonth)} added. Download the JSON to commit it.`
+      );
+    }
 
     startNewEntry();
     render();
@@ -988,14 +1183,7 @@ async function handleImport(file) {
 }
 
 function handleExport() {
-  const payload = {
-    version: 1,
-    currency: 'PHP',
-    unit: 'kWh',
-    updatedAt: new Date().toISOString(),
-    entries: state.entries,
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(billsPayload(), null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1095,6 +1283,15 @@ function wireEvents() {
   document.getElementById('export-btn').addEventListener('click', handleExport);
   document.getElementById('export-top').addEventListener('click', handleExport);
   document.getElementById('reset-btn').addEventListener('click', resetToFile);
+  document.getElementById('save-token').addEventListener('click', handleSaveToken);
+  document.getElementById('push-btn').addEventListener('click', handlePush);
+  document.getElementById('clear-token').addEventListener('click', handleDisconnect);
+  document.getElementById('token-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleSaveToken();
+    }
+  });
   document.getElementById('import-input').addEventListener('change', (event) => {
     handleImport(event.target.files?.[0]);
   });

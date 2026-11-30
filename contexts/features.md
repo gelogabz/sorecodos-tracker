@@ -2,17 +2,25 @@
 
 ## Views
 
-- **Dashboard** — latest month hero (bill, usage, effective rate, due date, month-over-month chips), four KPI cards (total paid, average effective rate, 3-month rolling kWh/day, total extra over estimate), three charts, generated insights.
+- **Dashboard** — latest month hero built as a bill breakdown: the total, a bar splitting the gen-sys + system-loss estimate from the extra, both amounts labelled, usage and effective rate, and month-over-month chips. Then four KPI cards (total paid, average effective rate, 3-month rolling kWh/day, total extra over estimate), three charts, generated insights.
 - **Bill log** — full table of every month with entered and calculated columns. Sticky month column, sticky row actions, horizontal scroll for the wide table.
 - **Add month** — grouped form (billing period, meter readings, rates and amount, notes) with a live preview panel that recalculates as you type.
-- **Data** — current dataset as syntax-highlighted JSON, download `bills.json`, import JSON, reset to the repo file, monthly commit routine.
+- **Data** — current dataset as syntax-highlighted JSON, download `bills.json`, import JSON, reset to the repo file, GitHub sync panel, monthly commit routine.
+
+## GitHub sync
+
+- Panel in the Data view holds a fine-grained PAT, a "remember on this device" toggle, and Save / Push / Disconnect buttons.
+- Token storage: `sessionStorage` by default (gone when the tab closes), `localStorage` when remembered. Never committed.
+- `commitBills()` GETs the current `data/bills.json` SHA, then PUTs new base64 content to the Contents API on the configured branch.
+- Saving a month with a token commits it automatically; saving the token itself verifies write access with a small commit; Push re-commits the current dataset on demand.
+- With no token the panel collapses to a single Save-token button and saves stay in the browser.
 
 ## Data flow
 
 1. On boot the app reads `localStorage` key `soreco-bills-v1`.
 2. If absent, it fetches `data/bills.json`.
 3. Every save writes the full dataset back to `localStorage` and re-renders.
-4. `Download bills.json` produces the file to commit; the repo file is only updated by hand.
+4. If a token is connected the save also commits `data/bills.json` to the repo and Pages redeploys; otherwise `Download bills.json` produces the file to commit by hand.
 
 ## Calculations
 

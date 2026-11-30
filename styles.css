@@ -1,6 +1,8 @@
 /* ============================================================================
-   SORECO Bill Tracker — shared workspace design system
-   Navy masthead, orange accent, Lexend headings, Inter body.
+   SORECO II Bill Tracker — theme
+   Co-op blue masthead, gold accent, Barlow Condensed headings, Barlow body.
+   Styled after sorecodos.com; overrides the workspace Suger system for this
+   project only.
    ========================================================================== */
 
 :root {
@@ -12,15 +14,14 @@
   --white: #ffffff;
 
   --blue: #0057c8;
-  --blue-mid: #1a7fe8;
   --blue-deep: #003a8c;
-  --purple: #003a8c;
-  --aqua: #84daff;
   --emerald: #1e7d4f;
   --red: #c0392b;
-  --salmon: #e07a6f;
 
-  --gray-400: #767676;
+  /* bill breakdown: the explained part vs the gap */
+  --split-est: #4f9bf5;
+  --split-extra: #e0604f;
+
   --ink: #0d1b2a;
   --ink-soft: #2a3a5e;
   --muted: #5a6a7e;
@@ -129,7 +130,7 @@ textarea {
   top: -60px;
   z-index: 200;
   background: var(--orange);
-  color: #fff;
+  color: var(--ink);
   padding: 10px 16px;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -142,7 +143,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(242, 106, 28, 0.55);
+  outline: 3px solid rgba(0, 87, 200, 0.45);
   outline-offset: 2px;
 }
 
@@ -335,8 +336,9 @@ textarea {
   animation: fade 0.2s ease;
 }
 
-.view[hidden] {
-  display: none;
+/* Honour the hidden attribute even where a component sets its own display. */
+[hidden] {
+  display: none !important;
 }
 
 @keyframes fade {
@@ -386,60 +388,137 @@ textarea {
 /* ------------------------------------------------------------------ hero --- */
 
 .hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
-  align-items: stretch;
-  background: linear-gradient(120deg, #0d1b2a 0%, #003a8c 58%, #0057c8 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(135deg, #0d1b2a 0%, #003a8c 62%, #0057c8 100%);
   color: #fff;
   border-radius: var(--radius-lg);
-  padding: 28px;
-  position: relative;
-  overflow: hidden;
+  padding: 26px 30px 28px;
   box-shadow: 0 8px 30px rgba(0, 58, 140, 0.22);
 }
 
-.hero::after {
-  content: "";
-  position: absolute;
-  right: -80px;
-  top: -80px;
-  width: 280px;
-  height: 280px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(247, 194, 44, 0.32), transparent 68%);
-  pointer-events: none;
+.hero-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.eyebrow {
+.hero-month {
   font-family: var(--font-head);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 2.5px;
+  letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--orange);
 }
 
+.hero-due {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
 .hero-amount {
   font-family: var(--font-head);
-  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+  font-size: clamp(2.4rem, 5.2vw, 3.8rem);
   font-weight: 900;
   letter-spacing: 0.5px;
-  line-height: 1.05;
-  margin: 6px 0 6px;
+  line-height: 1.02;
+  margin: 2px 0 0;
   font-variant-numeric: tabular-nums;
 }
 
 .hero-sub {
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.88rem;
+}
+
+/* the one deliberate move: the bill split into what the estimate explains and the gap */
+.hero-split {
+  margin-top: 20px;
+}
+
+.split-bar {
+  display: flex;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.split-est {
+  background: var(--split-est);
+}
+
+.split-extra {
+  background: var(--split-extra);
+}
+
+.split-legend {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.split-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-legend strong {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.sw-est {
+  background: var(--split-est);
+}
+
+.sw-extra {
+  background: var(--split-extra);
+}
+
+.hero-facts {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hero-facts b {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
 .chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .chip {
@@ -450,54 +529,21 @@ textarea {
   font-weight: 500;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.88);
 }
 
 .chip.is-down {
-  background: rgba(14, 172, 122, 0.18);
-  border-color: rgba(14, 172, 122, 0.45);
-  color: #7ff0c4;
+  background: rgba(30, 125, 79, 0.3);
+  border-color: rgba(80, 200, 150, 0.5);
+  color: #9ff0c8;
 }
 
 .chip.is-up {
-  background: rgba(244, 51, 44, 0.16);
-  border-color: rgba(244, 51, 44, 0.42);
-  color: #ffb3af;
-}
-
-.hero-side {
-  display: grid;
-  gap: 10px;
-  align-content: center;
-  position: relative;
-  z-index: 1;
-}
-
-.mini-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 168px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius);
-  padding: 10px 14px;
-}
-
-.mini-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.mini-value {
-  font-family: var(--font-head);
-  font-weight: 600;
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
+  background: rgba(192, 57, 43, 0.28);
+  border-color: rgba(224, 96, 79, 0.5);
+  color: #ffc0b6;
 }
 
 /* ------------------------------------------------------------------ KPIs --- */
@@ -529,7 +575,7 @@ textarea {
   border-top-color: var(--emerald);
 }
 
-.kpi[data-tone="purple"] {
+.kpi[data-tone="red"] {
   border-top-color: var(--red);
 }
 
@@ -673,17 +719,17 @@ textarea {
   text-transform: uppercase;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #fdece2;
+  background: #fdf3d6;
   color: var(--orange-text);
 }
 
 .insight-list .tag.good {
-  background: #e3f7ef;
-  color: #0a7a56;
+  background: #def3e7;
+  color: #0a6b49;
 }
 
 .insight-list .tag.warn {
-  background: #fdeaea;
+  background: #f9e4e1;
   color: #a5231e;
 }
 
@@ -715,7 +761,7 @@ textarea {
 }
 
 .dot-calc {
-  background: #aab1bc;
+  background: #9fb0cc;
 }
 
 .table-wrap {
@@ -860,9 +906,9 @@ textarea {
 }
 
 .icon-btn:hover {
-  color: var(--orange-text);
-  border-color: var(--orange);
-  background: #fff7f2;
+  color: var(--blue-deep);
+  border-color: var(--blue);
+  background: #eef4fd;
 }
 
 .icon-btn.is-danger:hover {
@@ -971,13 +1017,13 @@ textarea {
 .field input:focus,
 .field textarea:focus {
   outline: none;
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px rgba(242, 106, 28, 0.16);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0, 87, 200, 0.16);
 }
 
 .field input:user-invalid {
   border-color: var(--red);
-  box-shadow: 0 0 0 3px rgba(244, 51, 44, 0.12);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.14);
 }
 
 .field-full {
@@ -1116,7 +1162,7 @@ textarea {
 .btn-compact:hover {
   background: var(--orange);
   border-color: var(--orange);
-  color: #fff;
+  color: var(--ink);
 }
 
 /* ---------------------------------------------------------------- notice --- */
@@ -1133,7 +1179,7 @@ textarea {
 
 .notice.is-pending {
   border-left-color: var(--orange);
-  background: #fffaf6;
+  background: #fffaf0;
 }
 
 .steps {
@@ -1149,13 +1195,57 @@ textarea {
   color: var(--ink);
 }
 
+/* ------------------------------------------------------------ github sync --- */
+
+.sync-body {
+  display: grid;
+  gap: 12px;
+}
+
+.sync-help {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.sync-help code {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.8rem;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.83rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.check-row input {
+  margin-top: 2px;
+  accent-color: var(--blue);
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+#sync-card #token-input {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.5px;
+}
+
 /* ------------------------------------------------------------------ data --- */
 
 .json-view {
   margin: 0;
   max-height: 62vh;
   overflow: auto;
-  background: #101216;
+  background: #0d1b2a;
   color: #d7dce5;
   border-radius: var(--radius);
   padding: 18px;
@@ -1166,7 +1256,7 @@ textarea {
 }
 
 .json-view .k {
-  color: #f7b26a;
+  color: #ffd166;
 }
 
 .json-view .s {
@@ -1290,18 +1380,6 @@ textarea {
   .chart-grid {
     grid-template-columns: 1fr;
   }
-
-  .hero {
-    grid-template-columns: 1fr;
-  }
-
-  .hero-side {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .mini-stat {
-    min-width: 0;
-  }
 }
 
 @media (max-width: 760px) {
@@ -1326,8 +1404,8 @@ textarea {
     padding: 22px 18px;
   }
 
-  .hero-side {
-    grid-template-columns: 1fr;
+  .hero-facts {
+    gap: 20px;
   }
 
   .field-row {

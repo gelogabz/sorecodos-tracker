@@ -57,32 +57,38 @@
     <h1 class="visually-hidden" id="dashboard-title">Dashboard</h1>
 
     <div class="hero">
-      <div class="hero-main">
-        <p class="eyebrow" id="hero-month">—</p>
-        <p class="hero-amount" id="hero-bill">₱0.00</p>
-        <p class="hero-sub" id="hero-sub">—</p>
-        <div class="chip-row" id="hero-chips"></div>
+      <div class="hero-top">
+        <p class="hero-month" id="hero-month">—</p>
+        <p class="hero-due" id="hero-due">—</p>
       </div>
-      <div class="hero-side">
-        <div class="mini-stat">
-          <span class="mini-label">Usage</span>
-          <span class="mini-value" id="hero-usage">—</span>
+      <p class="hero-amount" id="hero-bill">₱0.00</p>
+      <p class="hero-sub" id="hero-sub">—</p>
+
+      <div class="hero-split" id="hero-split" hidden>
+        <div class="split-bar" id="split-bar" role="img" aria-label="Bill split">
+          <span class="split-est" id="split-est"></span>
+          <span class="split-extra" id="split-extra"></span>
         </div>
-        <div class="mini-stat">
-          <span class="mini-label">Effective rate</span>
-          <span class="mini-value" id="hero-rate">—</span>
-        </div>
-        <div class="mini-stat">
-          <span class="mini-label">Due</span>
-          <span class="mini-value" id="hero-due">—</span>
+        <div class="split-legend">
+          <span><i class="sw sw-est" aria-hidden="true"></i>Estimate (gen-sys + loss)
+            <strong id="split-est-val">—</strong></span>
+          <span><i class="sw sw-extra" aria-hidden="true"></i>Extra
+            <strong id="split-extra-val">—</strong></span>
         </div>
       </div>
+
+      <div class="hero-facts">
+        <span>Usage<b id="hero-usage">—</b></span>
+        <span>Effective rate<b id="hero-rate">—</b></span>
+      </div>
+
+      <div class="chip-row" id="hero-chips"></div>
     </div>
 
     <div class="kpi-grid" id="kpi-grid"></div>
 
     <div class="chart-grid">
-      <article class="card chart-card">
+      <article class="card">
         <header class="card-head">
           <h2>Usage vs 3-month average</h2>
           <p class="card-note">kWh per day, bars are the month's own average</p>
@@ -90,7 +96,7 @@
         <div class="chart" id="chart-usage"></div>
       </article>
 
-      <article class="card chart-card">
+      <article class="card">
         <header class="card-head">
           <h2>Bill vs estimated charge</h2>
           <p class="card-note">Estimate = usage × (gen-sys rate + system loss rate)</p>
@@ -98,7 +104,7 @@
         <div class="chart" id="chart-bill"></div>
       </article>
 
-      <article class="card chart-card chart-wide">
+      <article class="card chart-wide">
         <header class="card-head">
           <h2>Rates</h2>
           <p class="card-note">₱ per kWh — residential, effective, and generation + system loss</p>
@@ -246,7 +252,7 @@
 
           <div class="form-actions">
             <button class="btn btn-primary" type="submit" id="save-btn">Save month</button>
-            <button class="btn btn-ghost" type="reset" id="reset-btn">Clear form</button>
+            <button class="btn btn-ghost" type="reset" id="clear-form-btn">Clear form</button>
             <p class="form-error" id="form-error" role="alert" hidden></p>
           </div>
         </div>
@@ -289,14 +295,43 @@
       <pre class="json-view" id="json-view" tabindex="0"></pre>
     </article>
 
+    <article class="card" id="sync-card">
+      <header class="card-head">
+        <h2>GitHub sync</h2>
+        <p class="card-note" id="sync-status">Not connected · saves stay in this browser</p>
+      </header>
+      <div class="sync-body">
+        <p class="sync-help">
+          Optional. Paste a fine-grained personal access token that can write
+          <strong>Contents</strong> on <code>gelogabz/sorecodos-tracker</code> and every save commits
+          <code>data/bills.json</code> straight to the repo — GitHub Pages redeploys in about a minute.
+          The token stays in this browser only, never in the repo.
+        </p>
+        <label class="field">
+          <span>Token</span>
+          <input type="password" id="token-input" autocomplete="off" spellcheck="false"
+                 placeholder="github_pat_…" aria-describedby="sync-status">
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="token-remember">
+          <span>Remember on this device (otherwise it clears when the tab closes)</span>
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="save-token">Save token</button>
+          <button class="btn btn-ghost" type="button" id="push-btn" hidden>Push bills.json to repo</button>
+          <button class="btn btn-ghost" type="button" id="clear-token" hidden>Disconnect</button>
+        </div>
+      </div>
+    </article>
+
     <article class="card">
       <header class="card-head">
         <h2>Monthly routine</h2>
       </header>
       <ol class="steps">
         <li>Open <strong>Add month</strong>, copy the figures from the SORECO bill, and save.</li>
-        <li>Open <strong>Data</strong> and press <strong>Download bills.json</strong>.</li>
-        <li>Replace <code>data/bills.json</code> in the repo with the downloaded file and commit. GitHub Pages redeploys on its own.</li>
+        <li id="routine-step-commit">With a token connected the save already committed to the repo — nothing else to do.</li>
+        <li id="routine-step-manual">Without a token, press <strong>Download bills.json</strong>, replace <code>data/bills.json</code> in the repo, and commit. GitHub Pages redeploys on its own.</li>
       </ol>
     </article>
   </section>

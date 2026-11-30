@@ -59,18 +59,36 @@ The four original months from the workbook are already in it.
 
 1. Open the site, go to **Add month**.
 2. The form prefills the next billing month, the previous reading, and last month's rates. Replace the values with the new bill's figures.
-3. Save. The entry is stored in the browser.
-4. Go to **Data**, press **Download bills.json**, replace `data/bills.json` in the repo, and commit. GitHub Pages redeploys automatically.
+3. Save the month.
 
-Until you commit the file, changes live only in that browser. **Reset to file** discards them.
+If a GitHub token is connected, the save also commits `data/bills.json` and Pages redeploys on its own. If not, the entry stays in the browser until you go to **Data**, press **Download bills.json**, replace `data/bills.json` in the repo, and commit.
+
+**Reset to file** discards the browser copy and reloads the committed file.
+
+## GitHub sync (auto-commit)
+
+Connect a token once and every save lands in the repo without touching git.
+
+1. Create a **fine-grained** personal access token: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+   - Repository access: **Only select repositories** → `gelogabz/sorecodos-tracker`
+   - Permissions → Repository permissions → **Contents: Read and write**
+   - Give it an expiry (90 days is fine) and copy the token once.
+2. Open the site → **Data** → **GitHub sync**, paste the token, optionally tick **Remember on this device**, and press **Save token**.
+3. The app verifies it with a small commit. From then on, saving a month commits `data/bills.json`; **Push bills.json to repo** re-commits the current data on demand.
+
+**How it stays safe**
+
+- The token lives in your browser only (`sessionStorage` by default, `localStorage` if remembered). It is never committed or shown in the JSON.
+- It is scoped to one repo and one permission, so a leak cannot reach anything else. Revoke it on GitHub if needed — that kills access instantly.
+- Visitors without a token just get the browser-copy behaviour; nothing they do reaches the repo.
 
 ## Deploying to GitHub Pages
 
-The site is plain HTML, CSS, and JS — no build step.
+The site is plain HTML, CSS, and JS — no build step, and it is already set up for `https://github.com/gelogabz/sorecodos-tracker`.
 
-1. Create a new repo and push this folder as the repo root.
+1. Push this folder as the repo root on `main`.
 2. Repo **Settings → Pages → Build and deployment → Source: Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. Open `https://<user>.github.io/<repo>/`.
+3. Open `https://gelogabz.github.io/sorecodos-tracker/`.
 
 `.nojekyll` is included so Pages serves the files as-is.
 
